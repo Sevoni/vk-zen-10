@@ -18,10 +18,10 @@ patches {
         description = "Fork of VK-Zen patches for VKontakte 10.0 (com.vkontakte.android): " +
             "fixes file upload hang, restores the Services menu, hides chat list banners and " +
             "keeps ad/telemetry removal, music unlocks and push notification fixes."
-        source = "https://github.com/PerfLite/VK-Zen"
+        source = "https://github.com/Sevoni/vk-zen-10"
         author = "VK-Zen fork contributors"
         contact = "na"
-        website = "https://github.com/PerfLite/VK-Zen"
+        website = "https://github.com/Sevoni/vk-zen-10"
         license = "GPLv3"
     }
 }

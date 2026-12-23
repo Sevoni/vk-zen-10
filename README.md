@@ -27,12 +27,12 @@
 Добавь этот репозиторий как источник патчей в Morphe Manager:
 
 ```
-https://github.com/xyz-user/xyz-patches
+https://github.com/Sevoni/vk-zen-10
 ```
 
 Или нажми кнопку:
 
-<a href="https://morphe.software/add-source?github=xyz-user/xyz-patches">
+<a href="https://morphe.software/add-source?github=Sevoni/vk-zen-10">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
@@ -46,7 +46,7 @@ https://github.com/xyz-user/xyz-patches
 ## Список патчей
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/xyz-user/xyz-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.0](https://github.com/Sevoni/vk-zen-10/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
