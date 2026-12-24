@@ -315,7 +315,7 @@ public final class UploadFix {
         if (body == null || depth > 5) return;
         String name = body.getClass().getName();
         if (name.equals("okhttp3.n")) {
-            boolean changed = false;
+            java.util.ArrayList<Object[]> changedParts = new java.util.ArrayList<>();
             Object parts = getField(body, "d");
             if (parts instanceof Iterable) {
                 for (Object part : (Iterable<?>) parts) {
@@ -337,21 +337,37 @@ public final class UploadFix {
                         if (headersField != null) {
                             headersField.setAccessible(true);
                             headersField.set(part, newHeaders);
-                            changed = true;
+                            changedParts.add(new Object[]{part, headers, newHeaders});
                         }
                     } catch (Throwable ignored) {
                     }
                 }
             }
-            if (changed) {
+            if (!changedParts.isEmpty()) {
                 // Reset cached contentLength in MultipartBody (field f) after header size changed.
+                // If the cache cannot be reset and verified, roll back header changes so the body
+                // length can never disagree with its headers.
+                boolean resetOk = false;
                 try {
                     Field f = findField(body.getClass(), "f");
                     if (f != null) {
                         f.setAccessible(true);
                         f.setLong(body, -1L);
+                        resetOk = f.getLong(body) == -1L;
                     }
                 } catch (Throwable ignored) {
+                }
+                if (!resetOk) {
+                    for (Object[] entry : changedParts) {
+                        try {
+                            Field headersField = findField(entry[0].getClass(), "a");
+                            if (headersField != null) {
+                                headersField.setAccessible(true);
+                                headersField.set(entry[0], entry[1]);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 }
             }
             return;
@@ -377,7 +393,10 @@ public final class UploadFix {
         int end = value.indexOf('"', start);
         if (end < 0) return null;
         String filename = value.substring(start, end);
-        if (filename.length() <= 32) return null;
+        // VK's frontend handles normal filenames; only very long URL-encoded names (Cyrillic
+        // names expand ~6x) trigger no_file. Leave shorter names untouched to avoid changing
+        // requests that already work.
+        if (filename.length() <= 96) return null;
         String safe = makeSafeFilename(filename);
         if (safe.equals(filename)) return null;
         return value.substring(0, start) + safe + value.substring(end);
