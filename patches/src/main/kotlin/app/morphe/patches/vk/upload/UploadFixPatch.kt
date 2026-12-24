@@ -76,8 +76,9 @@ internal object HttpExecutorInterceptorFingerprint : Fingerprint(
 val uploadFixPatch = bytecodePatch(
     name = "Fix file upload hang",
     description = "Fixes VK 10.0 file uploads hanging or failing: streams upload bodies to EOF, " +
-        "resolves content:// file sizes, bypasses the Knet/Cronet HTTP/2 upload path and sends " +
-        "uploads through OkHttp over HTTP/1.1 without Connection: close.",
+        "resolves content:// file sizes, bypasses the Knet/Cronet upload path, sends small " +
+        "uploads through OkHttp over HTTP/1.1 and keeps HTTP/2 for large uploads, and shortens " +
+        "overlong multipart filenames that VK's upload server rejects with no_file.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_VK)

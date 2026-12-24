@@ -34,6 +34,7 @@ import java.util.List;
 @SuppressWarnings("unused")
 public final class UploadFix {
     private static final int BUFFER_SIZE = 64 * 1024;
+    private static final long LARGE_UPLOAD_THRESHOLD = 10L * 1024L * 1024L;
 
     private UploadFix() {
     }
@@ -283,9 +284,169 @@ public final class UploadFix {
         try {
             if (client == null || request == null) return;
             if (!isUploadRequest(request)) return;
+            sanitizeMultipartFilename(request);
+            long contentLength = getBodyContentLength(request);
+            // VK already sends uploads larger than 10 MiB through OkHttp without Knet; keep
+            // OkHttp's default protocols (HTTP/2) for them. Only small uploads are forced to
+            // HTTP/1.1, which avoids Knet/Cronet issues without breaking large uploads.
+            if (contentLength > LARGE_UPLOAD_THRESHOLD) return;
             forceHttp11(client);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * VK's upload frontend (upload_doc.php) rejects/truncates multipart requests when the
+     * URL-encoded filename in Content-Disposition is too long (observed >36 chars raw /
+     * >130-200 chars encoded header line), returning "no_file" or 504 and making the client
+     * retry forever. Shorten the multipart filename to a safe ASCII name while keeping the
+     * extension. The final document title is sent separately in docs.save (title = original
+     * filename), so the user-visible name stays intact.
+     */
+    private static void sanitizeMultipartFilename(Object request) {
+        try {
+            Object body = getField(request, "d");
+            sanitizeMultipartBody(body, 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void sanitizeMultipartBody(Object body, int depth) {
+        if (body == null || depth > 5) return;
+        String name = body.getClass().getName();
+        if (name.equals("okhttp3.n")) {
+            boolean changed = false;
+            Object parts = getField(body, "d");
+            if (parts instanceof Iterable) {
+                for (Object part : (Iterable<?>) parts) {
+                    if (part == null) continue;
+                    Object headers = getField(part, "a");
+                    if (headers == null) continue;
+                    try {
+                        String disposition = (String) headers.getClass()
+                                .getMethod("a", String.class)
+                                .invoke(headers, "Content-Disposition");
+                        if (disposition == null) continue;
+                        String newDisposition = shortenContentDisposition(disposition);
+                        if (newDisposition == null || newDisposition.equals(disposition)) continue;
+                        Object builder = headers.getClass().getMethod("d").invoke(headers);
+                        builder.getClass().getMethod("h", String.class, String.class)
+                                .invoke(builder, "Content-Disposition", newDisposition);
+                        Object newHeaders = builder.getClass().getMethod("e").invoke(builder);
+                        Field headersField = findField(part.getClass(), "a");
+                        if (headersField != null) {
+                            headersField.setAccessible(true);
+                            headersField.set(part, newHeaders);
+                            changed = true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            if (changed) {
+                // Reset cached contentLength in MultipartBody (field f) after header size changed.
+                try {
+                    Field f = findField(body.getClass(), "f");
+                    if (f != null) {
+                        f.setAccessible(true);
+                        f.setLong(body, -1L);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return;
+        }
+        if (name.equals("xsna.azq0")) {
+            sanitizeMultipartBody(getField(body, "c"), depth + 1);
+            return;
+        }
+        Object inner = getField(body, "c");
+        if (inner != null && inner != body) {
+            String innerName = inner.getClass().getName();
+            if (innerName.equals("okhttp3.n") || innerName.startsWith("xsna.")) {
+                sanitizeMultipartBody(inner, depth + 1);
+            }
+        }
+    }
+
+    private static String shortenContentDisposition(String value) {
+        String marker = "filename=\"";
+        int idx = value.indexOf(marker);
+        if (idx < 0) return null;
+        int start = idx + marker.length();
+        int end = value.indexOf('"', start);
+        if (end < 0) return null;
+        String filename = value.substring(start, end);
+        if (filename.length() <= 32) return null;
+        String safe = makeSafeFilename(filename);
+        if (safe.equals(filename)) return null;
+        return value.substring(0, start) + safe + value.substring(end);
+    }
+
+    private static String makeSafeFilename(String encoded) {
+        String ext = "";
+        String stem = encoded;
+        int dot = encoded.lastIndexOf('.');
+        if (dot > 0 && dot < encoded.length() - 1) {
+            String rawExt = encoded.substring(dot + 1);
+            if (rawExt.length() <= 10) {
+                boolean ok = true;
+                for (int i = 0; i < rawExt.length(); i++) {
+                    char c = rawExt.charAt(i);
+                    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok) {
+                    ext = rawExt.toLowerCase(java.util.Locale.ROOT);
+                    stem = encoded.substring(0, dot);
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < stem.length() && sb.length() < 20; i++) {
+            char c = stem.charAt(i);
+            if (c == '%' && i + 2 < stem.length()
+                    && isHex(stem.charAt(i + 1)) && isHex(stem.charAt(i + 2))) {
+                i += 2; // skip percent-encoded non-ASCII byte
+                continue;
+            }
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '-' || c == '_') {
+                sb.append(c);
+            } else if (c == '+' || c == ' ') {
+                sb.append('_');
+            }
+        }
+        String stemSafe = sb.toString();
+        while (stemSafe.startsWith("_") || stemSafe.startsWith("-")) {
+            stemSafe = stemSafe.substring(1);
+        }
+        while (stemSafe.endsWith("_") || stemSafe.endsWith("-")) {
+            stemSafe = stemSafe.substring(0, stemSafe.length() - 1);
+        }
+        if (stemSafe.isEmpty()) stemSafe = "file";
+        int maxStem = 28 - (ext.isEmpty() ? 0 : ext.length() + 1);
+        if (maxStem < 4) maxStem = 4;
+        if (stemSafe.length() > maxStem) stemSafe = stemSafe.substring(0, maxStem);
+        return ext.isEmpty() ? stemSafe : stemSafe + "." + ext;
+    }
+
+    private static boolean isHex(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    private static long getBodyContentLength(Object request) {
+        try {
+            Object body = getField(request, "d");
+            if (body != null) {
+                Object len = body.getClass().getMethod("contentLength").invoke(body);
+                if (len instanceof Long) return (Long) len;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
     }
 
     private static boolean isUploadRequest(Object request) {
