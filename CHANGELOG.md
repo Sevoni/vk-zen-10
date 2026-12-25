@@ -1,3 +1,25 @@
+# Changelog
+
+## 1.2.0 (2026-12-25)
+
+### ✨ Нововведения
+
+* Добавлен патч **Hide VK Donut** из VK-Zen 1.3.0: скрывает баннеры и карточки VK Donut в профилях и сообществах (`DonutBannerComposeView`, `DonutBannerCompact`, `DonutBannerLego`, `UserProfileDonutBannerViewHolder`, `DonutNewBannerItem`) и убирает вкладки Donut в `CommunityTabSettingMapper` (адаптировано под VK 10.4).
+
+## 1.1.0 (2026-12-25)
+
+### ✨ Нововведения
+
+* Поддержка VKontakte **10.4** (`com.vkontakte.android`, versionCode 63737): все fingerprint'ы и хуки адаптированы под новую обфускацию.
+* Обновлён фильтр рекламы в клипах из VK-Zen 1.3.0: проверки `SdkVideoAdInfo`/`SdkOrdAdsInfo`, `MyTargetFacade`, блоков `Shops`/`ExternalNps` и дополнительные хуки на `ClipsOwnerSwipePagerAdapter`, `ClipsLockableAdapter` и `ClipFeedListProducer`.
+* Адаптирован выбор качества видео под переименованные методы плеера в 10.4 (`f0`, `E`, `X`/`Y`, `N`).
+
+### 🐛 Исправления
+
+* Удалены патчи исправления отправки файлов (`Fix file upload hang`) и связанный код расширения.
+* Исправлены баннеры над списком чатов (`AsyncDiffUtilDelegationAdapter`), `TrapBannerDelegate` и `TrapBottomSheet` для VK 10.4.
+* В ленте дополнительно подавляются рекламные элементы в 8-параметрической точке входа `PostDisplayItemsBuilder`.
+
 ## 1.0.0 (2026-12-23)
 
 ### ✨ New Features
