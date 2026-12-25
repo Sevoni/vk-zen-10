@@ -1,3 +1,14 @@
+## [1.1.0](https://github.com/Sevoni/vk-zen-10/compare/v1.0.1...v1.1.0) (2026-12-25)
+
+### ✨ New Features
+
+* adapt patches to VK 10.4, remove upload fixes and add Hide VK Donut ([a92b662](https://github.com/Sevoni/vk-zen-10/commit/a92b662d88d5a2291b222a0d3a1ae3de72ca401c))
+
+### 🐛 Bug Fixes
+
+* limit filename shortening to very long names and verify content length reset ([cc614d8](https://github.com/Sevoni/vk-zen-10/commit/cc614d8781e05274fa87c1c12dc4858be96e592a))
+* shorten long multipart filenames and keep HTTP/2 for large uploads ([f1e7d19](https://github.com/Sevoni/vk-zen-10/commit/f1e7d1912c8622c07ce13ebb5c620eaffdeca73d))
+
 # Changelog
 
 ## 1.2.0 (2026-12-25)
