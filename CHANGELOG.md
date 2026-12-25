@@ -20,6 +20,12 @@
 * Исправлены баннеры над списком чатов (`AsyncDiffUtilDelegationAdapter`), `TrapBannerDelegate` и `TrapBottomSheet` для VK 10.4.
 * В ленте дополнительно подавляются рекламные элементы в 8-параметрической точке входа `PostDisplayItemsBuilder`.
 
+## 1.0.1 (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* grant issues and pull-requests permissions for semantic-release success hook ([1c66ce0](https://github.com/Sevoni/vk-zen-10/commit/1c66ce07591222bfe1e5eb221e903823d18e43f6))
+
 ## 1.0.0 (2026-12-23)
 
 ### ✨ New Features
